@@ -63,4 +63,4 @@ def test_average_strategy_covers_all_infosets():
 
 def test_running_value_approaches_game_value():
     value = make_trainer().train(2000)
-    assert value == pytest.approx(KUHN_GAME_VALUE, abs=0.02)
+    assert value == pytest.approx(KUHN_GAME_VALUE, abs=0.006)

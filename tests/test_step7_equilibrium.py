@@ -31,15 +31,15 @@ def trained():
 
 
 def test_game_value_is_minus_one_eighteenth(trained):
-    assert expected_value(game, trained) == pytest.approx(KUHN_GAME_VALUE, abs=0.005)
+    assert expected_value(game, trained) == pytest.approx(KUHN_GAME_VALUE, abs=0.001)
 
 
 def test_matches_equilibrium_family(trained):
-    assert check_kuhn_equilibrium(trained, tol=0.05) == []
+    assert check_kuhn_equilibrium(trained, tol=0.03) == []
 
 
 def test_exploitability_small(trained):
-    assert exploitability(game, trained) < 0.01
+    assert exploitability(game, trained) < 0.006
 
 
 def test_exploitability_shrinks():

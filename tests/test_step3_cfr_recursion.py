@@ -55,3 +55,10 @@ def test_get_node_creates_with_actions():
     node = t.get_node("Qb", ["p", "b"])
     assert node.actions == ["p", "b"]
     assert t.nodes["Qb"] is node
+
+
+def test_strategy_sum_weighted_by_own_reach(trainer):
+    # "Kpb": player 0 holds K, passed (50%), then faced a bet. Player 0's own
+    # reach is 0.5 (player 1's bet and the deal don't count). Two deals reach it,
+    # each adding 0.5 x 0.5 per action.
+    assert trainer.nodes["Kpb"].strategy_sum == pytest.approx({"p": 0.5, "b": 0.5})

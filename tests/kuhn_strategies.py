@@ -18,6 +18,20 @@ def always_bet():
     return {key: {"p": 0.0, "b": 1.0} for key in ALL_KEYS}
 
 
+def bet_then_never_call():
+    """Player 0 always bets first; player 1 bets after a check but never calls.
+
+    Player 0's checking branches are never reached by player 0's own play,
+    which is exactly where a best response has to ignore its own strategy.
+    """
+    strategy = {}
+    for card in "JQK":
+        strategy[card] = {"p": 0.0, "b": 1.0}
+        strategy[card + "p"] = {"p": 0.0, "b": 1.0}
+        strategy[card + "b"] = {"p": 1.0, "b": 0.0}
+    return strategy
+
+
 def random_strategy(seed):
     rng = random.Random(seed)
     strategy = {}

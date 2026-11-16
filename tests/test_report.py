@@ -2,6 +2,8 @@
 
 import io
 
+import pytest
+
 from pokerbot.report import ProgressReport, ProgressRow, describe_not_implemented
 
 
@@ -50,6 +52,28 @@ def test_save_charts_without_exploitability(tmp_path):
     report = ProgressReport(io.StringIO())
     report.add(ProgressRow(10, -0.05, 0.2, 0.6, None))
     assert report.save_charts(tmp_path / "c.png").exists()
+
+
+@pytest.mark.parametrize(
+    "filename, function, step",
+    [
+        ("kuhn.py", "utility", "step 1"),
+        ("infoset.py", "current_strategy", "step 2"),
+        ("trainer.py", "cfr", "step 3"),
+        ("trainer.py", "train", "step 4"),
+        ("expected_value.py", "expected_value", "step 5"),
+        ("exploitability.py", "exploitability", "step 6"),
+    ],
+)
+def test_describe_not_implemented_names_step(filename, function, step):
+    namespace = {}
+    exec(compile(f"def {function}():\n    raise NotImplementedError\n", filename, "exec"), namespace)
+    try:
+        namespace[function]()
+    except NotImplementedError as exc:
+        message = describe_not_implemented(exc)
+    assert step in message
+    assert function in message
 
 
 def test_describe_not_implemented():

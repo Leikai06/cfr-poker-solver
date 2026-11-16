@@ -92,8 +92,8 @@ class CFRTrainer:
             node = self.get_node(key, actions)
             strategy = self.iteration_strategies.setdefault(key, node.current_strategy())
                 # Frozen for this iteration. In Kuhn every information set is
-                # visited once per deal (more than once per pass), and its
-                # strategy must not change between those visits.
+                # reached in two different deals, so it's visited twice per
+                # pass, and its strategy must not change between those visits.
 
             for each action a:
                 child_reach = reach, with player i's entry multiplied by strategy[a]

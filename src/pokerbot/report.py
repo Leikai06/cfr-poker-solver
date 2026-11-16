@@ -89,15 +89,31 @@ class ProgressReport:
         return path
 
 
+# Which LEARNING.md step each stub belongs to: by file, or by (file, function)
+# where one file holds two steps.
+STEPS = {
+    "kuhn.py": 1,
+    "infoset.py": 2,
+    ("trainer.py", "get_node"): 3,
+    ("trainer.py", "cfr"): 3,
+    "trainer.py": 4,
+    "expected_value.py": 5,
+    "exploitability.py": 6,
+}
+
+
 def describe_not_implemented(exc: NotImplementedError) -> str:
-    """A friendly message naming the stub that raised NotImplementedError."""
+    """A friendly message naming the stub that raised NotImplementedError, and its step."""
     tb = exc.__traceback__
     if tb is None:
         return "Not implemented yet. Finish that step first (see LEARNING.md)."
     while tb.tb_next is not None:
         tb = tb.tb_next
     code = tb.tb_frame.f_code
+    filename = Path(code.co_filename).name
+    step = STEPS.get((filename, code.co_name), STEPS.get(filename))
+    which = f"step {step}" if step is not None else "that step"
     return (
-        f"Not implemented yet: {code.co_name} in {Path(code.co_filename).name}. "
-        "Finish that step first (see LEARNING.md)."
+        f"Not implemented yet: {code.co_name} in {filename} ({which}). "
+        f"Finish {which} first, working through the steps in order (see LEARNING.md)."
     )

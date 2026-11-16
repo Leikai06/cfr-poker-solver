@@ -109,6 +109,11 @@ def test_illegal_action_raises():
         game.next_state(s((JACK, QUEEN), ""), "x")
 
 
+def test_invalid_deal_raises():
+    with pytest.raises(ValueError):
+        game.next_state(game.initial_state(), (JACK, JACK))
+
+
 def test_action_after_hand_is_over_raises():
     with pytest.raises(ValueError):
         game.next_state(s((JACK, QUEEN), "pp"), BET)

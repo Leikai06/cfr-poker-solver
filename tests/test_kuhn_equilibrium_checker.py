@@ -32,6 +32,15 @@ def test_alpha_too_large_fails():
     assert any("alpha" in m for m in messages)
 
 
+def test_alpha_slightly_over_one_third_expects_possible_probabilities():
+    """Within tol of 1/3, alpha is accepted, but 3 * alpha would be more than 1."""
+    strategy = kuhn_equilibrium_strategy(1 / 3)
+    strategy["J"] = {"p": 0.64, "b": 0.36}
+    assert check_kuhn_equilibrium(strategy) == []
+    strategy["K"] = {"p": 0.5, "b": 0.5}
+    assert check_kuhn_equilibrium(strategy) == ["K: bets 0.500, expected 1.000"]
+
+
 def test_wrong_infoset_reported():
     strategy = kuhn_equilibrium_strategy(0.1)
     strategy["Kb"] = {"p": 0.5, "b": 0.5}

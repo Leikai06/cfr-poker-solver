@@ -61,9 +61,10 @@ def kuhn_key_rates(strategy: Strategy) -> tuple[float, float]:
 def check_kuhn_equilibrium(strategy: Strategy, tol: float = 0.05) -> list[str]:
     """Compare a strategy with the equilibrium family.
 
-    alpha is taken from the strategy's own Jack bluff rate. Returns one
-    message per problem; an empty list means the strategy matches the known
-    equilibrium to within `tol` at every information set.
+    alpha is taken from the strategy's own Jack bluff rate, capped at 1/3 (the
+    largest alpha any equilibrium has). Returns one message per problem; an
+    empty list means the strategy matches the known equilibrium to within
+    `tol` at every information set.
     """
     problems = []
     alpha = strategy.get("J", {}).get("b", 0.0)
@@ -71,8 +72,9 @@ def check_kuhn_equilibrium(strategy: Strategy, tol: float = 0.05) -> list[str]:
         problems.append(
             f"alpha (Jack bluff rate) is {alpha:.3f}; equilibrium needs 0 <= alpha <= 1/3"
         )
-        alpha = MAX_ALPHA
-    for key, expected in _bet_probabilities(alpha).items():
+    # Without the cap, an alpha just over 1/3 would expect the King to bet
+    # 3 * alpha > 1 of the time, which isn't a probability.
+    for key, expected in _bet_probabilities(min(alpha, MAX_ALPHA)).items():
         if key not in strategy:
             problems.append(f"{key}: missing from the strategy")
             continue

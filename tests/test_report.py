@@ -2,6 +2,7 @@
 
 import io
 
+import matplotlib.pyplot as plt
 import pytest
 
 from pokerbot.report import ProgressReport, ProgressRow, describe_not_implemented
@@ -52,6 +53,26 @@ def test_save_charts_without_exploitability(tmp_path):
     report = ProgressReport(io.StringIO())
     report.add(ProgressRow(10, -0.05, 0.2, 0.6, None))
     assert report.save_charts(tmp_path / "c.png").exists()
+
+
+def test_single_row_chart_shows_every_series(tmp_path, monkeypatch):
+    """A line needs two points to be drawn, so one row is only visible as a marker."""
+    report = ProgressReport(io.StringIO())
+    report.add(ProgressRow(500, -0.05, 0.2, 0.6, 0.01))
+    closed = []
+    monkeypatch.setattr(plt, "close", closed.append)  # keep the finished figure to inspect
+    report.save_charts(tmp_path / "c.png")
+    monkeypatch.undo()
+    [figure] = closed
+    # The gray -1/18 line isn't data: axhline gives it x values of 0 and 1.
+    data_lines = [
+        line for ax in figure.axes for line in ax.lines if list(line.get_xdata()) == [500]
+    ]
+    plt.close(figure)
+    assert len(data_lines) == 5  # value, J bluff, K bet, 3 x J bluff, exploitability
+    for line in data_lines:
+        assert line.get_marker() != "None", f"no marker on {line.get_label()!r}"
+        assert line.get_markersize() > 0
 
 
 @pytest.mark.parametrize(

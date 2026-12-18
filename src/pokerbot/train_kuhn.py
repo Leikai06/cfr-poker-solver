@@ -12,6 +12,9 @@ still runs: the table falls back to the running average value, or shows "-".
 """
 
 import argparse
+import errno
+import sys
+import tempfile
 from pathlib import Path
 
 from pokerbot.cfr.trainer import CFRTrainer
@@ -25,9 +28,12 @@ KEY_ORDER = ["J", "Q", "K", "Jpb", "Qpb", "Kpb", "Jp", "Qp", "Kp", "Jb", "Qb", "
 
 
 def positive_int(text: str) -> int:
-    value = int(text)
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0  # not a whole number: rejected below, with the same message
     if value < 1:
-        raise argparse.ArgumentTypeError("must be at least 1")
+        raise argparse.ArgumentTypeError("must be a whole number of at least 1, like 10000")
     return value
 
 
@@ -39,10 +45,35 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def prepare_chart_folder(folder: Path) -> None:
+    """Create `folder` if needed and check that files can be written in it.
+
+    Raises OSError if not. Called before training, so a bad --out stops the
+    run at once instead of losing the chart at the end.
+    """
+    if folder.is_file():
+        # mkdir would only say "File exists", which doesn't explain the problem.
+        raise NotADirectoryError(errno.ENOTDIR, "it's a file, not a folder", str(folder))
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile(dir=folder):
+        pass  # being able to create a file is the check; it deletes itself
+
+
+def print_save_error(path: Path, exc: OSError) -> None:
+    """One line on stderr naming the path that can't be written, and why."""
+    print(f"Can't save the chart to {path}: {exc.strerror or exc}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    out = Path(args.out)
     try:
-        return run(args.iterations, args.every, Path(args.out))
+        prepare_chart_folder(out)
+    except OSError as exc:
+        print_save_error(out, exc)
+        return 1
+    try:
+        return run(args.iterations, args.every, out)
     except NotImplementedError as exc:
         print(describe_not_implemented(exc))
         return 1
@@ -85,7 +116,12 @@ def run(iterations: int, every: int, out: Path) -> int:
     else:
         print(f"Matches the known equilibrium (alpha = {strategy['J']['b']:.3f}).")
 
-    chart = report.save_charts(out / "kuhn_training.png")
+    chart = out / "kuhn_training.png"
+    try:
+        report.save_charts(chart)
+    except OSError as exc:  # e.g. the disk filled up during training
+        print_save_error(chart, exc)
+        return 1
     print(f"Charts saved to {chart}")
     return 0
 

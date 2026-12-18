@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pokerbot"
 version = "0.1.0"
-description = "Learning CFR by solving Kuhn poker (and, later, bigger games)."
+description = "Learning CFR by solving Kuhn and Leduc poker."
 requires-python = ">=3.11"
 dependencies = ["matplotlib"]
 

@@ -2,7 +2,7 @@
 
 CFR never knows it is playing Kuhn poker. It only asks questions like "is the
 hand over?", "whose turn is it?" and "what can they do?". Any game that can
-answer these questions can be plugged in: Kuhn now, Leduc later.
+answer these questions can be plugged in, such as Kuhn and Leduc.
 
 Coming from C++:
 - `class Game(ABC)` with `@abstractmethod` is like a C++ class with pure

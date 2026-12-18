@@ -24,9 +24,11 @@ negative regret (they did worse than what you did) aren't played. If no
 action has positive regret, there's nothing to go on, so play uniformly.
 
 Why the AVERAGE strategy matters: the current strategy keeps chasing whatever
-looked best last time and can swing back and forth forever. The average of
-all those strategies is what converges to a Nash equilibrium. That's the
-strategy you report and evaluate at the end.
+looked best last time and can swing back and forth forever. In a two-player
+zero-sum game, the average of all those strategies is what provably converges
+to a Nash equilibrium. (With more players, or without zero-sum payoffs, that
+guarantee is gone.) The average is the strategy you report and evaluate at the
+end.
 
 Coming from C++
 ---------------

@@ -93,8 +93,28 @@ class Game(ABC):
     def infoset_key(self, state: Any) -> str:
         """A string naming what the player to act knows at this state.
 
-        Two states that look identical to the acting player (same private
-        card, same public actions) must give the same key, even when the
-        opponent's hidden card differs. CFR learns one strategy per key; this
-        is how it models "you can't see the other player's cards".
+        CFR learns one strategy per key, so the keys must follow three rules:
+
+        1. States the player CAN'T tell apart share a key. If only the
+           opponent's hidden card differs, the key must be the same. This is
+           how CFR models "you can't see the other player's cards".
+        2. States the player CAN tell apart have different keys. That covers
+           everything they have seen or done this hand, including their own
+           earlier actions and earlier betting rounds. (This is called
+           perfect recall: players never forget.)
+        3. The two players' keys never collide, because both players' entries
+           live in the same dict. In Kuhn the history takes care of this: its
+           length says whose turn it is.
+
+        Example: in Leduc, which has two betting rounds and deals a public
+        card between them, the key needs the player's own card, the public
+        card, and the betting from BOTH rounds.
+
+        Be careful with rules 2 and 3, because breaking them usually raises
+        no error:
+        - Break rule 2, and the best responder in exploitability.py forgets
+          things too. It wins less than a real opponent would, so
+          exploitability comes out too low and a weak strategy looks good.
+        - Break rule 3, and two different decisions add to the same regrets
+          and are forced to share one strategy, so CFR learns a bad one.
         """

@@ -2,13 +2,14 @@
 
 Tests: .venv/bin/pytest tests/test_step5_expected_value.py -v
 
-During training, the game value you saw was a running average of what the
-CURRENT strategies were worth. This function measures one fixed strategy
-exactly, by walking the whole game tree once: no learning, no regrets, just
-"if both players play this strategy, what happens on average?"
+This function measures one fixed strategy exactly, by walking the whole game
+tree once: no learning, no regrets, just "if both players play this strategy,
+what happens on average?"
 
-Run on the average strategy CFR learned, the answer should be close to -1/18
-for player 0.
+The "game value" column of the training table comes from here: it is the exact
+value of the average strategy so far, and it should get close to -1/18 for
+player 0. `CFRTrainer.train` returns something different: a running average of
+what the CURRENT strategies were worth while they were still changing.
 
 This works for any `Game`, not just Kuhn.
 """

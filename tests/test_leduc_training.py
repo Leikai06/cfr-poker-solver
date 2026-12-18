@@ -16,7 +16,7 @@ import pytest
 
 from pokerbot.cfr.trainer import CFRTrainer
 from pokerbot.eval.expected_value import expected_value
-from pokerbot.eval.exploitability import exploitability
+from pokerbot.eval.exploitability import best_response_value, exploitability
 from pokerbot.games.leduc import LeducPoker
 from pokerbot.train_leduc import LEDUC_GAME_VALUE, guaranteed_range
 
@@ -39,6 +39,18 @@ def trained():
         early_exploitability=early_exploitability,
         exploitability=exploitability(game, strategy),
     )
+
+
+@pytest.mark.parametrize("player, expected", [(0, 167 / 80), (1, 383 / 144)])
+def test_best_response_to_uniform_play_is_exact(player, expected):
+    """Leduc is the first game here with a deal in the middle of a hand.
+
+    The best responder has to count how likely each public card is. Kuhn has no
+    public card, so its tests can't notice if that is left out. An empty
+    strategy plays uniformly everywhere, and two separate implementations
+    agree on these exact values.
+    """
+    assert best_response_value(LeducPoker(), {}, player) == pytest.approx(expected, abs=1e-9)
 
 
 def test_finds_every_information_set(trained):

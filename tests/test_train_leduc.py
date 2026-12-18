@@ -7,7 +7,10 @@ import re
 import matplotlib.pyplot as plt
 import pytest
 
+from pokerbot import train_leduc
 from pokerbot.cfr.trainer import CFRTrainer
+from pokerbot.eval.expected_value import expected_value
+from pokerbot.games.leduc import LeducPoker
 from pokerbot.leduc_report import (
     LeducProgressReport,
     LeducProgressRow,
@@ -72,9 +75,36 @@ def test_results_after_training(short_run):
     assert f"saved to {out / 'leduc_training.png'}" in printed
 
 
+def test_printed_values_are_for_player_0(short_run):
+    """Player 1's value is the same number with the sign flipped."""
+    _, printed, _ = short_run
+    trainer = CFRTrainer(LeducPoker())
+    trainer.train(4)  # as many iterations as SHORT_RUN
+    expected = expected_value(trainer.game, trainer.average_strategy(), player=0)
+    assert abs(expected) > 0.01  # far enough from 0 for a wrong sign to show
+
+    last_row = printed.splitlines()[3].split()
+    assert float(last_row[1]) == pytest.approx(expected, abs=1e-5)
+    solver_value = float(re.search(r"Solver's value: +(-?\d+\.\d{4})\b", printed)[1])
+    assert solver_value == pytest.approx(expected, abs=1e-4)
+
+
 def test_chart_is_saved(short_run):
     _, _, out = short_run
     assert (out / "leduc_training.png").stat().st_size > 0
+
+
+def test_default_run_length(tmp_path, monkeypatch):
+    runs = []
+
+    def record_run(iterations, every, out):
+        runs.append((iterations, every))
+        return 0
+
+    monkeypatch.chdir(tmp_path)  # the default chart folder is created here
+    monkeypatch.setattr(train_leduc, "run", record_run)
+    assert main([]) == 0
+    assert runs == [(2_000, 200)]
 
 
 # --- The round 1 strategy table --------------------------------------------
@@ -105,6 +135,16 @@ def test_round_one_strategy_table():
     for key, *shown in rows:
         expected = [strategy[key].get(action) for action in "fcr"]
         assert shown == ["-" if p is None else f"{p:.3f}" for p in expected]
+
+    heading = None
+    shown_under = {}
+    for line in lines:
+        if line[2:] == ["to", "act"]:
+            heading = " ".join(line)
+        elif line and ":" in line[0]:
+            shown_under[line[0]] = heading
+    assert shown_under["J:"] == "Player 0 to act"
+    assert shown_under["J:c"] == "Player 1 to act"
 
 
 # --- The chart -------------------------------------------------------------

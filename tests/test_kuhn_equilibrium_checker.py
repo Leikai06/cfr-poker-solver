@@ -1,4 +1,4 @@
-"""Tests for the provided equilibrium checker. These pass from day one."""
+"""Tests for the checker that compares a strategy with the known Kuhn solution."""
 
 import pytest
 

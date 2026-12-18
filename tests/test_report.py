@@ -1,4 +1,4 @@
-"""Tests for the provided progress table and charts. These pass from day one."""
+"""Tests for the progress table, the charts and the not-implemented message."""
 
 import io
 

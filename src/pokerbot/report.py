@@ -1,6 +1,9 @@
 """The progress table printed during training, and the charts saved after it.
 
-Provided for you: nothing to fill in here.
+Also turns a NotImplementedError into a message naming the unfinished function,
+for when a later exercise leaves one open.
+
+Tests: .venv/bin/pytest tests/test_report.py -v
 """
 
 import sys
@@ -89,7 +92,7 @@ class ProgressReport:
         return path
 
 
-# Which LEARNING.md step each stub belongs to: by file, or by (file, function)
+# Which LEARNING.md step covers each function: by file, or by (file, function)
 # where one file holds two steps.
 STEPS = {
     "kuhn.py": 1,
@@ -103,7 +106,7 @@ STEPS = {
 
 
 def describe_not_implemented(exc: NotImplementedError) -> str:
-    """A friendly message naming the stub that raised NotImplementedError, and its step."""
+    """A friendly message naming the function that raised NotImplementedError, and its step."""
     tb = exc.__traceback__
     if tb is None:
         return "Not implemented yet. Finish that step first (see LEARNING.md)."

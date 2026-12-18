@@ -3,7 +3,7 @@
 Run just these tests with:
     .venv/bin/pytest tests/test_step4_training.py -v
 
-When these pass, try:  .venv/bin/python -m pokerbot.train_kuhn
+To watch a full training run:  .venv/bin/python -m pokerbot.train_kuhn
 """
 
 import pytest

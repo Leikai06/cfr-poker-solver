@@ -1,10 +1,11 @@
-"""Step 7: the full run. Does your solver find the known solution?
+"""Step 7: the full run. Does the solver find the known solution?
 
 Run just these tests with:
     .venv/bin/pytest tests/test_step7_equilibrium.py -v
 
-These need steps 1-6 finished. They train for 10,000 iterations once and
-check the result three ways: game value, equilibrium shape, exploitability.
+These use the code from all of steps 1-6. They train for 10,000 iterations
+once and check the result three ways: game value, equilibrium shape,
+exploitability.
 """
 
 import pytest

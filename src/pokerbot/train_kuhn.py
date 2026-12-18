@@ -1,7 +1,11 @@
 """Train CFR on Kuhn poker and watch it learn.
 
-Provided for you: nothing to fill in here. Works as soon as steps 1-4 are done.
-Steps 5 and 6 add the exact game value and exploitability columns.
+Prints a progress table (exact game value, key betting rates, exploitability),
+then the final average strategy and how it compares with the known solution,
+and saves a chart.
+
+If expected_value or exploitability is ever left open as an exercise, training
+still runs: the table falls back to the running average value, or shows "-".
 
     .venv/bin/python -m pokerbot.train_kuhn
     .venv/bin/python -m pokerbot.train_kuhn --iterations 50000 --every 5000 --out output
@@ -54,11 +58,11 @@ def run(iterations: int, every: int, out: Path) -> int:
         try:
             game_value = expected_value(game, strategy)
         except NotImplementedError:
-            game_value = running_value  # step 5 not done yet
+            game_value = running_value  # expected_value is an open exercise
         try:
             exploit = exploitability(game, strategy)
         except NotImplementedError:
-            exploit = None  # step 6 not done yet
+            exploit = None  # exploitability is an open exercise
         jack_bluff, king_bet = kuhn_key_rates(strategy)
         report.add(ProgressRow(iteration, game_value, jack_bluff, king_bet, exploit))
 

@@ -1,6 +1,6 @@
 """The known solution of Kuhn poker, for checking what CFR learns.
 
-Provided for you: nothing to fill in here.
+Tests: .venv/bin/pytest tests/test_kuhn_equilibrium_checker.py -v
 
 Kuhn poker doesn't have just one equilibrium. It has a whole family of them,
 controlled by one number, alpha, anywhere from 0 to 1/3:
@@ -16,9 +16,9 @@ controlled by one number, alpha, anywhere from 0 to 1/3:
 Every member of the family is worth -1/18 to player 0: the player who acts
 first loses about 5.6 chips per 100 hands with perfect play.
 
-So when your solver lands on alpha = 0.21 and a tutorial shows alpha = 0.1,
-you can both be right. The checker reads alpha from your Jack bluff rate and
-checks everything else against it.
+So when this solver lands on alpha = 0.21 and a tutorial shows alpha = 0.1,
+both can be right. The checker reads alpha from the strategy's own Jack bluff
+rate and checks everything else against it.
 """
 
 from pokerbot.games.base import Strategy

@@ -1,6 +1,6 @@
 """Kuhn poker: the smallest interesting poker game.
 
-STEP 1 of LEARNING.md. Fill in every method that says `raise NotImplementedError`.
+The rules of the game, written against the `Game` interface in base.py.
 Tests: .venv/bin/pytest tests/test_step1_kuhn.py -v
 
 Rules
@@ -79,50 +79,58 @@ class KuhnPoker(Game):
     def is_chance_node(self, state: KuhnState) -> bool:
         """True before the cards are dealt.
 
-        TODO: the only random event in Kuhn is the deal, which happens when
-        nobody has cards yet.
+        The only random event in Kuhn is the deal, which happens when nobody
+        has cards yet, so this checks for an empty `cards` tuple.
         """
-        raise NotImplementedError
+        return len(state.cards) == 0
 
     def chance_outcomes(self, state: KuhnState) -> list[tuple[tuple[int, int], float]]:
         """Every possible deal, with its probability.
 
-        TODO:
-        - A deal is (player 0's card, player 1's card) with the two cards
-          different. List all of them. (How many are there?)
-        - Each is equally likely. Return a list of (deal, probability) pairs.
+        A deal is (player 0's card, player 1's card) with the two cards
+        different, so there are 3 * 2 = 6 of them, each with probability 1/6.
+        Returned as a list of (deal, probability) pairs.
 
-        Python hint: two nested `for` loops work fine, or try a list
-        comprehension: `[(a, b) for a in ... for b in ... if a != b]`.
+        Python note: the list comprehension is a compact pair of nested
+        `for` loops with an `if` filter.
         """
-        raise NotImplementedError
+        deals = [(a, b) for a in (JACK, QUEEN, KING) for b in (JACK, QUEEN, KING) if a != b]
+        return [(deal, 1 / len(deals)) for deal in deals]
 
     def next_state(self, state: KuhnState, action) -> KuhnState:
         """The state after a deal (at the chance node) or an action.
 
-        TODO:
         - At the chance node, `action` is a deal tuple like (KING, JACK).
-          Return a state holding those cards and an empty history.
-          Raise ValueError if it isn't one of the deals from chance_outcomes.
-        - At a terminal state, raise ValueError (the hand is over).
-        - Otherwise `action` must be in legal_actions(state), or raise
-          ValueError. Return a NEW state with the action added to the history.
+          Returns a state holding those cards and an empty history. Raises
+          ValueError if it isn't one of the deals from chance_outcomes.
+        - At a terminal state, raises ValueError (the hand is over).
+        - Otherwise `action` must be in legal_actions(state), or ValueError
+          is raised. Returns a NEW state with the action added to the history.
 
-        Never modify `state`: frozen dataclasses won't let you anyway.
+        Never modifies `state`: frozen dataclasses won't let you anyway.
         """
-        raise NotImplementedError
+        if self.is_chance_node(state):
+            valid_deals = [deal for deal, _ in self.chance_outcomes(state)]
+            if action not in valid_deals:
+                raise ValueError(f"invalid deal {action!r}: expected two different cards")
+            return KuhnState(tuple(action), "")
+        if self.is_terminal(state):
+            raise ValueError(f"cannot play {action!r}: hand is over (history {state.history!r})")
+        if action not in self.legal_actions(state):
+            raise ValueError(f"illegal action {action!r} at history {state.history!r}")
+        return KuhnState(state.cards, state.history + action)
 
     def is_terminal(self, state: KuhnState) -> bool:
         """True if the hand is over (see the five endings in the table above)."""
-        raise NotImplementedError
+        return state.history in TERMINAL_HISTORIES
 
     def current_player(self, state: KuhnState) -> int:
         """Whose turn it is: 0 or 1.
 
-        TODO: players strictly alternate, starting with player 0. What does
-        the length of the history tell you?
+        Players strictly alternate, starting with player 0, so an even
+        history length means player 0 and an odd length means player 1.
         """
-        raise NotImplementedError
+        return len(state.history) % 2
 
     def legal_actions(self, state: KuhnState) -> list[str]:
         """The actions available at a decision node: always [PASS, BET].
@@ -131,27 +139,37 @@ class KuhnPoker(Game):
         there is; "bet" means bet or call. That's why two actions are enough.
         Keep this exact order: CFR stores one number per action.
         """
-        raise NotImplementedError
+        return [PASS, BET]
 
     def utility(self, state: KuhnState, player: int) -> float:
         """Chips won by `player` in a finished hand (negative = lost).
 
-        TODO:
-        - Raise ValueError if the hand isn't over.
-        - Work out player 0's winnings from the table at the top of this file:
-          a fold ends it for 1 chip; a showdown pays 1 ("pp") or 2 (a call),
-          to whoever holds the higher card.
-        - The game is zero-sum: player 1 gets exactly the negative.
+        Raises ValueError if the hand isn't over. Otherwise works out player
+        0's winnings from the table at the top of this file: a fold ends it
+        for 1 chip; a showdown pays 1 ("pp") or 2 (a call), to whoever holds
+        the higher card. The game is zero-sum, so player 1 gets exactly the
+        negative of player 0's result.
         """
-        raise NotImplementedError
+        if not self.is_terminal(state):
+            raise ValueError(f"hand is not over (history {state.history!r})")
+
+        if state.history == "bp":  # player 1 folded
+            player0_winnings = 1
+        elif state.history == "pbp":  # player 0 folded
+            player0_winnings = -1
+        else:  # showdown: "pp" stakes 1 chip, "bb" and "pbb" stake 2
+            stake = 1 if state.history == "pp" else 2
+            player0_wins = state.cards[0] > state.cards[1]
+            player0_winnings = stake if player0_wins else -stake
+
+        return player0_winnings if player == 0 else -player0_winnings
 
     def infoset_key(self, state: KuhnState) -> str:
         """What the player to act knows: their card letter + the history.
 
         Examples: player 0 holding Q at the start -> "Q"; player 1 holding K
-        after a pass -> "Kp".
-
-        TODO: find whose turn it is, look up THAT player's card, and turn it
-        into a letter with CARD_NAMES.
+        after a pass -> "Kp". Only the acting player's own card is used, so
+        states that differ only in the opponent's card share a key.
         """
-        raise NotImplementedError
+        own_card = state.cards[self.current_player(state)]
+        return CARD_NAMES[own_card] + state.history

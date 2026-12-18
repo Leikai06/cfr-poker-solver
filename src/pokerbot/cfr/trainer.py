@@ -1,6 +1,6 @@
 """Vanilla CFR: walk the whole game tree, update regrets, repeat.
 
-STEPS 3 and 4 of LEARNING.md.
+Steps 3 and 4 of LEARNING.md.
 Step 3 (the recursion):  get_node, cfr
     Tests: .venv/bin/pytest tests/test_step3_cfr_recursion.py -v
 Step 4 (the loop):       train_iteration, train, average_strategy
@@ -29,7 +29,9 @@ Why it returns a value for each player
 Simultaneous updates
     In one pass down the tree, both players' regrets get updated: at each
     decision node, the player to act gets their regrets updated. (Another
-    common version alternates players each iteration; you can try it later.)
+    common version alternates players each iteration; you can try it later.
+    The step 3-4 tests pin simultaneous updates, so try alternating in a
+    copy or a subclass rather than editing this class.)
 
 Coming from C++
 ---------------
@@ -63,10 +65,12 @@ class CFRTrainer:
     def get_node(self, key: str, actions: list[str]) -> InfoSetNode:
         """The InfoSetNode for `key`, creating it on first use.
 
-        TODO: if `key` isn't in self.nodes yet, store a new InfoSetNode(actions)
-        there. Either way, return self.nodes[key].
+        If `key` isn't in self.nodes yet, a new InfoSetNode(actions) is stored
+        there. Either way, self.nodes[key] is returned.
         """
-        raise NotImplementedError
+        if key not in self.nodes:
+            self.nodes[key] = InfoSetNode(actions)
+        return self.nodes[key]
 
     def cfr(
         self, state: Any, reach: tuple[float, float], chance_reach: float
@@ -76,48 +80,79 @@ class CFRTrainer:
         reach:        (player 0's reach, player 1's reach) to this state.
         chance_reach: the probability of the chance events (deals) so far.
 
-        TODO, by kind of state:
+        By kind of state:
 
         Terminal (hand is over):
-            return (utility for player 0, utility for player 1).
+            returns (utility for player 0, utility for player 1).
 
         Chance node (cards being dealt):
-            for each (outcome, prob) in chance_outcomes:
-                recurse on next_state(state, outcome),
-                with chance_reach * prob as the new chance reach;
-            return the prob-weighted sum of the child values (for each player).
+            recurses on every outcome with chance_reach * prob as the new
+            chance reach, and returns the prob-weighted sum of the child
+            values (for each player).
 
         Decision node:
-            i = current player; key = infoset_key; actions = legal_actions
-            node = self.get_node(key, actions)
-            strategy = self.iteration_strategies.setdefault(key, node.current_strategy())
-                # Frozen for this iteration. In Kuhn every information set is
-                # reached in two different deals, so it's visited twice per
-                # pass, and its strategy must not change between those visits.
-
-            for each action a:
-                child_reach = reach, with player i's entry multiplied by strategy[a]
-                child_value[a] = cfr(next_state(state, a), child_reach, chance_reach)
-
-            node_value = sum over a of strategy[a] * child_value[a]   (for each player)
-
-            cf_reach = reach[opponent] * chance_reach   # opponent = 1 - i
-            for each action a:
-                node.regret_sum[a] += cf_reach * (child_value[a][i] - node_value[i])
-            node.accumulate_strategy(strategy, reach[i])
-
-            return node_value
+            Looks up the node for this information set and its strategy for
+            this iteration (frozen the first time the key is visited; in Kuhn
+            every information set is reached in two different deals, so it is
+            visited twice per pass and must not change between visits).
+            Recurses on each action with the acting player's reach multiplied
+            by that action's probability. The node's value is the
+            strategy-weighted sum of the child values. Each action's regret
+            grows by cf_reach * (child_value[a][i] - node_value[i]), where
+            cf_reach = reach[opponent] * chance_reach. Finally the strategy
+            is added to the node's strategy_sum, weighted by the acting
+            player's own reach, and node_value is returned.
         """
-        raise NotImplementedError
+        game = self.game
+        if game.is_terminal(state):
+            return (game.utility(state, 0), game.utility(state, 1))
+
+        if game.is_chance_node(state):
+            total0 = 0.0
+            total1 = 0.0
+            for outcome, prob in game.chance_outcomes(state):
+                v0, v1 = self.cfr(
+                    game.next_state(state, outcome), reach, chance_reach * prob
+                )
+                total0 += prob * v0
+                total1 += prob * v1
+            return (total0, total1)
+
+        i = game.current_player(state)
+        actions = game.legal_actions(state)
+        key = game.infoset_key(state)
+        node = self.get_node(key, actions)
+        strategy = self.iteration_strategies.setdefault(key, node.current_strategy())
+
+        child_value = {}
+        for a in actions:
+            if i == 0:
+                child_reach = (reach[0] * strategy[a], reach[1])
+            else:
+                child_reach = (reach[0], reach[1] * strategy[a])
+            child_value[a] = self.cfr(game.next_state(state, a), child_reach, chance_reach)
+
+        node_value = (
+            sum(strategy[a] * child_value[a][0] for a in actions),
+            sum(strategy[a] * child_value[a][1] for a in actions),
+        )
+
+        cf_reach = reach[1 - i] * chance_reach
+        for a in actions:
+            node.regret_sum[a] += cf_reach * (child_value[a][i] - node_value[i])
+        node.accumulate_strategy(strategy, reach[i])
+
+        return node_value
 
     def train_iteration(self) -> tuple[float, float]:
         """One full pass of CFR over every deal.
 
-        TODO: empty self.iteration_strategies (a new iteration means fresh
-        strategies), then run cfr from the initial state with both players'
-        reach = 1.0 and chance reach = 1.0, and return its result.
+        Empties self.iteration_strategies (a new iteration means fresh
+        strategies), then runs cfr from the initial state with both players'
+        reach = 1.0 and chance reach = 1.0, and returns its result.
         """
-        raise NotImplementedError
+        self.iteration_strategies.clear()
+        return self.cfr(self.game.initial_state(), (1.0, 1.0), 1.0)
 
     def train(
         self,
@@ -127,22 +162,28 @@ class CFRTrainer:
     ) -> float:
         """Run `iterations` iterations. Returns the running average game value.
 
-        TODO:
-        - For t = 1, 2, ..., iterations: run train_iteration() and keep a
-          running total of player 0's value.
-        - The running average after t iterations is total / t. (It heads
-          toward the game value, -1/18 for Kuhn, as training goes on.)
-        - If a callback was given, call callback(t, running_average) whenever
-          t is a multiple of `every`, AND on the very last iteration (so the
-          final result is always reported).
-        - Return the final running average.
+        For t = 1, 2, ..., iterations it runs train_iteration() and keeps a
+        running total of player 0's value. The running average after t
+        iterations is total / t. (It heads toward the game value, -1/18 for
+        Kuhn, as training goes on.) If a callback was given, it is called as
+        callback(t, running_average) whenever t is a multiple of `every`, and
+        on the very last iteration, so the final result is always reported.
+        Returns the final running average.
         """
-        raise NotImplementedError
+        total = 0.0
+        average = 0.0
+        for t in range(1, iterations + 1):
+            value0, _ = self.train_iteration()
+            total += value0
+            average = total / t
+            if callback is not None and (t % every == 0 or t == iterations):
+                callback(t, average)
+        return average
 
     def average_strategy(self) -> Strategy:
         """The average strategy for every information set seen so far.
 
-        TODO: a dict mapping each key in self.nodes to that node's
+        A dict mapping each key in self.nodes to that node's
         average_strategy(). This is the strategy that approaches equilibrium.
         """
-        raise NotImplementedError
+        return {key: node.average_strategy() for key, node in self.nodes.items()}

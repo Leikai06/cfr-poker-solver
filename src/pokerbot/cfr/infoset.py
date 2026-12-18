@@ -1,7 +1,6 @@
 """Regret matching: how CFR turns "I wish I had done that" into a strategy.
 
-STEP 2 of LEARNING.md. Fill in the three methods that say `raise NotImplementedError`.
-Tests: .venv/bin/pytest tests/test_step2_infoset.py -v
+Step 2 of LEARNING.md. Tests: .venv/bin/pytest tests/test_step2_infoset.py -v
 
 The idea
 --------
@@ -53,15 +52,18 @@ class InfoSetNode:
     def current_strategy(self) -> dict[str, float]:
         """This iteration's strategy, by regret matching.
 
-        TODO:
-        - Take the positive part of each action's regret: max(regret, 0).
-        - If those add up to more than 0, each action's probability is its
-          positive regret divided by the total.
-        - Otherwise return the uniform strategy (1 / number of actions each).
+        Takes the positive part of each action's regret, max(regret, 0). If
+        those add up to more than 0, each action's probability is its
+        positive regret divided by the total. Otherwise it returns the
+        uniform strategy (1 / number of actions each).
 
         Example: regrets {"p": -2, "b": 4} -> {"p": 0.0, "b": 1.0}
         """
-        raise NotImplementedError
+        positive = {a: max(r, 0.0) for a, r in self.regret_sum.items()}
+        total = sum(positive.values())
+        if total > 0:
+            return {a: r / total for a, r in positive.items()}
+        return self._uniform()
 
     def accumulate_strategy(self, strategy: dict[str, float], weight: float) -> None:
         """Add `weight * strategy[a]` to strategy_sum[a] for every action.
@@ -70,12 +72,20 @@ class InfoSetNode:
         `weight` = how likely this player's own choices were to get here.
         (Spots you rarely reach shouldn't count as much in your average.)
         """
-        raise NotImplementedError
+        for action in self.actions:
+            self.strategy_sum[action] += weight * strategy[action]
 
     def average_strategy(self) -> dict[str, float]:
         """strategy_sum normalized so it adds up to 1.
 
-        TODO: divide each entry by the total. If the total is 0 (the node has
-        never been reached), return the uniform strategy instead.
+        Divides each entry by the total. If the total is 0 (the node has
+        never been reached), it returns the uniform strategy instead.
         """
-        raise NotImplementedError
+        total = sum(self.strategy_sum.values())
+        if total > 0:
+            return {a: s / total for a, s in self.strategy_sum.items()}
+        return self._uniform()
+
+    def _uniform(self) -> dict[str, float]:
+        """Every action equally likely (a new dict each call)."""
+        return {a: 1.0 / len(self.actions) for a in self.actions}

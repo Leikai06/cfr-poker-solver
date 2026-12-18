@@ -155,6 +155,7 @@ def test_next_state_does_not_change_its_input(state, action):
     [
         (KING, JACK, QUEEN, "cc/cc", 1),
         (JACK, KING, JACK, "cc/cc", 1),         # a pair of jacks beats a king
+        (KING, JACK, JACK, "cc/cc", -1),        # the same for player 1
         (QUEEN, QUEEN, KING, "rrc/rrc", 0),     # equal cards tie
         (KING, JACK, QUEEN, "rc/rc", 7),        # 1 + 2 + 4
         (JACK, KING, QUEEN, "rrc/rrc", -13),    # 1 + 2*2 + 2*4
@@ -253,10 +254,22 @@ def test_impossible_deal_raises(deal):
         game.next_state(game.initial_state(), deal)
 
 
-@pytest.mark.parametrize("public", [KING, 3, CALL])
-def test_public_card_not_in_the_deck_raises(public):
-    with pytest.raises(ValueError, match="invalid public card"):
+@pytest.mark.parametrize(
+    "public, shown",
+    [
+        (KING, "K"),
+        (3, "3 (not a rank)"),
+        (-1, "-1 (not a rank)"),  # CARD_NAMES[-1] would be "K"
+        (CALL, "'c' (not a rank)"),
+        (None, "None (not a rank)"),
+    ],
+)
+def test_public_card_not_in_the_deck_raises(public, shown):
+    with pytest.raises(ValueError) as raised:
         game.next_state(s((KING, KING), None, "cc"), public)
+    assert str(raised.value) == (
+        f"invalid public card {shown}: the ranks left in the deck are J, Q"
+    )
 
 
 @pytest.mark.parametrize(

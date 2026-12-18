@@ -144,8 +144,11 @@ class LeducPoker(Game):
                     raise ValueError(f"invalid deal {action!r}: expected two cards from the deck")
                 return LeducState(action, None, "")
             if action not in possible:
+                is_rank = isinstance(action, int) and action in DECK
+                shown = CARD_NAMES[action] if is_rank else f"{action!r} (not a rank)"
+                ranks_left = ", ".join(CARD_NAMES[rank] for rank in possible)
                 raise ValueError(
-                    f"invalid public card {action!r}: the ranks left in the deck are {possible}"
+                    f"invalid public card {shown}: the ranks left in the deck are {ranks_left}"
                 )
             return LeducState(state.cards, action, state.history + "/")
         if self.is_terminal(state):

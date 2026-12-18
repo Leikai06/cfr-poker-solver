@@ -1,4 +1,7 @@
-"""The progress table printed during training, and the charts saved after it.
+"""The progress table printed during Kuhn training, and the charts saved after it.
+
+The helpers at the top (open_chart, draw_game_value, draw_exploitability,
+save_chart) work for any game, so leduc_report.py uses them too.
 
 Also turns a NotImplementedError into a message naming the unfinished function,
 for when a later exercise leaves one open.
@@ -14,6 +17,59 @@ from typing import TextIO
 from pokerbot.eval.kuhn_equilibrium import KUHN_GAME_VALUE
 
 HEADER = f"{'iter':>8}  {'game value':>10}  {'J bluff':>7}  {'K bet':>7}  {'K/J':>5}  {'exploit':>9}"
+
+
+# A line needs two points to show up. The dots keep a one-row run visible.
+# (`**DOTS` in a call passes each entry as a named argument: marker="o", ...)
+DOTS = {"marker": "o", "markersize": 3}
+
+
+def open_chart(panels: int, height: float):
+    """A new figure with `panels` charts stacked above one shared iteration axis.
+
+    Returns (figure, list of panels, top to bottom).
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")  # draw to a file, no window needed
+    import matplotlib.pyplot as plt
+
+    figure, axes = plt.subplots(panels, 1, figsize=(8, height), sharex=True)
+    axes[-1].set_xlabel("iteration")
+    return figure, list(axes)
+
+
+def draw_game_value(
+    ax, iterations: list[int], values: list[float], target: float, target_label: str
+) -> None:
+    """The game value over training, with a dashed line at the value it should reach."""
+    ax.plot(iterations, values, label="game value (player 0)", **DOTS)
+    ax.axhline(target, linestyle="--", color="gray", label=target_label)
+    ax.set_ylabel("chips per hand")
+    ax.set_title("Game value")
+    ax.legend()
+
+
+def draw_exploitability(ax, iterations: list[int], values: list[float]) -> None:
+    """Exploitability over training, on a log scale. With no values, only the titles."""
+    if values:
+        # A log scale can't show 0, so an exact 0 is drawn as a tiny number.
+        ax.plot(iterations, [max(value, 1e-12) for value in values], **DOTS)
+        ax.set_yscale("log")
+    ax.set_ylabel("chips per hand")
+    ax.set_title("Exploitability (lower is better, 0 = equilibrium)")
+
+
+def save_chart(figure, path: Path) -> Path:
+    """Write the figure to `path` as a PNG, creating its folder if needed."""
+    import matplotlib.pyplot as plt
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    figure.tight_layout()
+    figure.savefig(path)
+    plt.close(figure)
+    return path
 
 
 @dataclass
@@ -48,51 +104,30 @@ class ProgressReport:
 
     def save_charts(self, path: Path) -> Path:
         """Save a PNG with three panels: game value, key strategy rates, exploitability."""
-        import matplotlib
-
-        matplotlib.use("Agg")  # draw to a file, no window needed
-        import matplotlib.pyplot as plt
-
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+        figure, (ax_value, ax_rates, ax_exploit) = open_chart(panels=3, height=10)
         iters = [r.iteration for r in self.rows]
-        # A line needs two points to show up. The dots keep a one-row run visible.
-        # (`**dots` below passes each entry as a named argument: marker="o", ...)
-        dots = {"marker": "o", "markersize": 3}
 
-        fig, (ax_value, ax_rates, ax_exploit) = plt.subplots(3, 1, figsize=(8, 10), sharex=True)
-
-        ax_value.plot(iters, [r.game_value for r in self.rows], label="game value (player 0)", **dots)
-        ax_value.axhline(KUHN_GAME_VALUE, linestyle="--", color="gray", label="-1/18 (exact)")
-        ax_value.set_ylabel("chips per hand")
-        ax_value.set_title("Game value")
-        ax_value.legend()
+        draw_game_value(
+            ax_value, iters, [r.game_value for r in self.rows], KUHN_GAME_VALUE, "-1/18 (exact)"
+        )
 
         jack = [r.jack_bluff for r in self.rows]
-        ax_rates.plot(iters, jack, label="J bluff (alpha)", **dots)
-        ax_rates.plot(iters, [r.king_bet for r in self.rows], label="K bet", **dots)
-        ax_rates.plot(iters, [3 * j for j in jack], linestyle="--", label="3 x J bluff", **dots)
+        ax_rates.plot(iters, jack, label="J bluff (alpha)", **DOTS)
+        ax_rates.plot(iters, [r.king_bet for r in self.rows], label="K bet", **DOTS)
+        ax_rates.plot(iters, [3 * j for j in jack], linestyle="--", label="3 x J bluff", **DOTS)
         ax_rates.set_ylabel("probability")
         ax_rates.set_title("Player 0 betting: at equilibrium, K bet = 3 x J bluff")
         ax_rates.legend()
 
         points = [(r.iteration, r.exploitability) for r in self.rows if r.exploitability is not None]
-        if points:
-            ax_exploit.plot([p[0] for p in points], [max(p[1], 1e-12) for p in points], **dots)
-            ax_exploit.set_yscale("log")
-        else:
+        draw_exploitability(ax_exploit, [p[0] for p in points], [p[1] for p in points])
+        if not points:
             ax_exploit.text(
                 0.5, 0.5, "exploitability: not implemented yet (step 6)",
                 ha="center", va="center", transform=ax_exploit.transAxes,
             )
-        ax_exploit.set_ylabel("chips per hand")
-        ax_exploit.set_title("Exploitability (lower is better, 0 = equilibrium)")
-        ax_exploit.set_xlabel("iteration")
 
-        fig.tight_layout()
-        fig.savefig(path)
-        plt.close(fig)
-        return path
+        return save_chart(figure, path)
 
 
 # Which LEARNING.md step covers each function: by file, or by (file, function)

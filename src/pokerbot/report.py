@@ -9,7 +9,6 @@ for when a later exercise leaves one open.
 Tests: .venv/bin/pytest tests/test_report.py -v
 """
 
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -82,9 +81,12 @@ class ProgressRow:
 
 
 class ProgressReport:
-    """Prints one table row per update and keeps the rows for the charts."""
+    """Prints one table row per update and keeps the rows for the charts.
 
-    def __init__(self, out: TextIO = sys.stdout) -> None:
+    `out` is where the rows go. With None, print uses standard output.
+    """
+
+    def __init__(self, out: TextIO | None = None) -> None:
         self.out = out
         self.rows: list[ProgressRow] = []
 

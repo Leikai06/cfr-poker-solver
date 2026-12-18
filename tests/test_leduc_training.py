@@ -57,6 +57,10 @@ def test_exploitability_falls(trained):
 
 
 def test_game_value_is_close_to_the_known_value(trained):
+    """By itself this doesn't show learning: playing uniformly everywhere is
+    already only about 0.0075 away (its value is -0.078125). The exploitability
+    test above is the one that shows learning.
+    """
     value = expected_value(trained.game, trained.strategy)
     assert value == pytest.approx(LEDUC_GAME_VALUE, abs=0.0105)  # observed: 0.0042 away
 

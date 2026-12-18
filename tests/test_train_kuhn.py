@@ -4,6 +4,7 @@ import os
 
 import pytest
 
+from pokerbot.report import HEADER
 from pokerbot.train_kuhn import main
 
 SHORT_RUN = ["--iterations", "20", "--every", "10"]
@@ -24,6 +25,16 @@ def assert_stopped_before_training(code, captured, path):
     assert len(captured.err.splitlines()) == 1
     assert str(path) in captured.err
     assert "game value" not in captured.out  # the table header was never printed
+
+
+def test_a_normal_run_prints_the_table(tmp_path, capsys):
+    """Shows that capsys sees the table, so the "never printed" check above can fail.
+
+    It looks for the whole header, because the summary after training also
+    contains the words "game value".
+    """
+    assert main([*SHORT_RUN, "--out", str(tmp_path)]) == 0
+    assert HEADER in capsys.readouterr().out  # HEADER includes "game value"
 
 
 def test_out_is_an_existing_file(tmp_path, capsys):

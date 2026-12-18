@@ -1,6 +1,6 @@
 """Regret matching: how CFR turns "I wish I had done that" into a strategy.
 
-Step 2 of LEARNING.md. Tests: .venv/bin/pytest tests/test_step2_infoset.py -v
+Tests: .venv/bin/pytest tests/test_step2_infoset.py -v
 
 The idea
 --------

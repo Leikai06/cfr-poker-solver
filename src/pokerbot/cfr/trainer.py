@@ -1,9 +1,8 @@
 """Vanilla CFR: walk the whole game tree, update regrets, repeat.
 
-Steps 3 and 4 of LEARNING.md.
-Step 3 (the recursion):  get_node, cfr
+The recursion:  get_node, cfr
     Tests: .venv/bin/pytest tests/test_step3_cfr_recursion.py -v
-Step 4 (the loop):       train_iteration, train, average_strategy
+The loop:       train_iteration, train, average_strategy
     Tests: .venv/bin/pytest tests/test_step4_training.py -v
 
 Key ideas
@@ -94,7 +93,8 @@ class CFRTrainer:
             Looks up the node for this information set and its strategy for
             this iteration (frozen the first time the key is visited; in Kuhn
             every information set is reached in two different deals, so it is
-            visited twice per pass and must not change between visits).
+            visited twice per pass, and its strategy must not change between
+            visits).
             Recurses on each action with the acting player's reach multiplied
             by that action's probability. The node's value is the
             strategy-weighted sum of the child values. Each action's regret
@@ -168,7 +168,9 @@ class CFRTrainer:
         Kuhn, as training goes on.) If a callback was given, it is called as
         callback(t, running_average) whenever t is a multiple of `every`, and
         on the very last iteration, so the final result is always reported.
-        Returns the final running average.
+        `every` must be at least 1. Returns the final running average. With 0
+        iterations it returns 0.0, which only means that no training happened;
+        it is not a game value.
         """
         total = 0.0
         average = 0.0

@@ -113,7 +113,7 @@ class KuhnPoker(Game):
             valid_deals = [deal for deal, _ in self.chance_outcomes(state)]
             if action not in valid_deals:
                 raise ValueError(f"invalid deal {action!r}: expected two different cards")
-            return KuhnState(tuple(action), "")
+            return KuhnState(action, "")
         if self.is_terminal(state):
             raise ValueError(f"cannot play {action!r}: hand is over (history {state.history!r})")
         if action not in self.legal_actions(state):

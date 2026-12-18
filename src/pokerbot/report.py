@@ -142,6 +142,7 @@ STEPS = {
     "trainer.py": 4,
     "expected_value.py": 5,
     "exploitability.py": 6,
+    "leduc.py": 8,
 }
 
 

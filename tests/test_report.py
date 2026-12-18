@@ -84,6 +84,7 @@ def test_single_row_chart_shows_every_series(tmp_path, monkeypatch):
         ("trainer.py", "train", "step 4"),
         ("expected_value.py", "expected_value", "step 5"),
         ("exploitability.py", "exploitability", "step 6"),
+        ("leduc.py", "utility", "step 8"),
     ],
 )
 def test_describe_not_implemented_names_step(filename, function, step):

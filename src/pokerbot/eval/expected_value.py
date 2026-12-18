@@ -1,6 +1,5 @@
 """How many chips a strategy wins on average.
 
-STEP 5 of LEARNING.md. Fill in `expected_value`.
 Tests: .venv/bin/pytest tests/test_step5_expected_value.py -v
 
 During training, the game value you saw was a running average of what the
@@ -14,6 +13,8 @@ for player 0.
 This works for any `Game`, not just Kuhn.
 """
 
+from typing import Any
+
 from pokerbot.games.base import Game, Strategy
 
 
@@ -24,22 +25,49 @@ def expected_value(game: Game, strategy: Strategy, player: int = 0) -> float:
     players' information sets (a "strategy profile"). If a key is missing,
     treat that information set as uniform over its legal actions.
 
-    TODO: write a recursive helper (a function defined inside this one is
-    fine, or a separate one at module level) that, given a state, returns:
+    How it works: a recursive helper `value(state)` walks the whole game tree
+    once and returns the expected utility for `player` from that state:
     - terminal:  utility(state, player)
     - chance:    sum of prob * value(next_state) over chance_outcomes
     - decision:  look up the acting player's probabilities with infoset_key
-                 (uniform if missing), and return
+                 (uniform if missing, via `action_probabilities`), and return
                  sum of probability[a] * value(next_state(state, a))
-    then call it on game.initial_state().
+    It is called once on game.initial_state().
+
+    Coming from C++: a function defined inside another function (`value`
+    below) can read the outer function's variables, like a C++ lambda that
+    captures by reference.
+    """
+
+    def value(state: Any) -> float:
+        if game.is_terminal(state):
+            return game.utility(state, player)
+        if game.is_chance_node(state):
+            return sum(
+                prob * value(game.next_state(state, outcome))
+                for outcome, prob in game.chance_outcomes(state)
+            )
+        probs = action_probabilities(game, strategy, state)
+        return sum(
+            probs[action] * value(game.next_state(state, action))
+            for action in game.legal_actions(state)
+        )
+
+    return value(game.initial_state())
+
+
+def action_probabilities(game: Game, strategy: Strategy, state: Any) -> dict[str, float]:
+    """The acting player's action probabilities at `state`.
+
+    Looks the information set up in `strategy`. A missing key means "play
+    uniformly over the legal actions". Shared with exploitability.py so the
+    rule lives in one place.
 
     Python hint: `strategy.get(key)` returns None instead of raising if the
     key is missing (unlike `strategy[key]`).
     """
-    raise NotImplementedError
-
-
-def _uniform(actions: list[str]) -> dict[str, float]:
-    """Equal probability for every action. Provided as a helper; use it if you like."""
+    probs = strategy.get(game.infoset_key(state))
+    if probs is not None:
+        return probs
+    actions = game.legal_actions(state)
     return {a: 1.0 / len(actions) for a in actions}
-

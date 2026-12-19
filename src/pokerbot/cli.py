@@ -1,9 +1,9 @@
 """What the training commands share: their options, and checks on the chart folder.
 
-Used by train_kuhn.py and train_leduc.py, so both treat bad numbers and bad
-output folders the same way.
+Used by train_kuhn.py, train_leduc.py and train_compare.py, so all three treat
+bad numbers and bad output folders the same way.
 
-Tests: .venv/bin/pytest tests/test_train_kuhn.py tests/test_train_leduc.py -v
+Tests: .venv/bin/pytest tests/test_train_*.py -v
 """
 
 import argparse

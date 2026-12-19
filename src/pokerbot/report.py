@@ -1,7 +1,8 @@
 """The progress table printed during Kuhn training, and the charts saved after it.
 
 The helpers at the top (open_chart, draw_game_value, draw_exploitability,
-save_chart) work for any game, so leduc_report.py uses them too.
+save_chart) work for any game, so leduc_report.py and train_compare.py use
+them too.
 
 Also turns a NotImplementedError into a message naming the unfinished function,
 for when a later exercise leaves one open.
@@ -33,9 +34,11 @@ def open_chart(panels: int, height: float):
     matplotlib.use("Agg")  # draw to a file, no window needed
     import matplotlib.pyplot as plt
 
-    figure, axes = plt.subplots(panels, 1, figsize=(8, height), sharex=True)
+    # squeeze=False: always return rows of panels, even when there is only one.
+    figure, grid = plt.subplots(panels, 1, figsize=(8, height), sharex=True, squeeze=False)
+    axes = [row[0] for row in grid]
     axes[-1].set_xlabel("iteration")
-    return figure, list(axes)
+    return figure, axes
 
 
 def draw_game_value(
@@ -49,11 +52,17 @@ def draw_game_value(
     ax.legend()
 
 
-def draw_exploitability(ax, iterations: list[int], values: list[float]) -> None:
-    """Exploitability over training, on a log scale. With no values, only the titles."""
+def draw_exploitability(
+    ax, iterations: list[int], values: list[float], label: str | None = None
+) -> None:
+    """Exploitability over training, on a log scale. With no values, only the titles.
+
+    `label` names the line in a legend, for a chart with more than one line.
+    """
     if values:
         # A log scale can't show 0, so an exact 0 is drawn as a tiny number.
-        ax.plot(iterations, [max(value, 1e-12) for value in values], **DOTS)
+        drawn = [max(value, 1e-12) for value in values]
+        ax.plot(iterations, drawn, label=label, **DOTS)
         ax.set_yscale("log")
     ax.set_ylabel("chips per hand")
     ax.set_title("Exploitability (lower is better, 0 = equilibrium)")

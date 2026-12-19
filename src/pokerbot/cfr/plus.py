@@ -26,6 +26,11 @@ The three changes
     the latest ones. Here iteration 100 counts 100 times as much as
     iteration 1, so the early ones soon stop mattering.
 
+    This depends on change 1: it only pays off if later strategies are better
+    than earlier ones. Without the reset, it made the result on Leduc worse.
+    The likely reason is that the current strategy then keeps swinging, and
+    this leans on the latest swings. With the reset it swings much less.
+
 3. The players take turns (train_iteration)
     One iteration is two passes over the tree. The first updates only player
     0's totals, the second only player 1's. So player 1 already answers player

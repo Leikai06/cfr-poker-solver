@@ -55,20 +55,51 @@ def test_save_charts_without_exploitability(tmp_path):
     assert report.save_charts(tmp_path / "c.png").exists()
 
 
+def finished_chart(report, path, monkeypatch):
+    """Save the report's chart, and return the figure to look inside it."""
+    closed = []
+    with monkeypatch.context() as patch:
+        patch.setattr(plt, "close", closed.append)  # keep the finished figure to inspect
+        report.save_charts(path)
+    [figure] = closed
+    plt.close(figure)
+    return figure
+
+
+def test_chart_contents(tmp_path, monkeypatch):
+    report = ProgressReport(io.StringIO())
+    report.add(ProgressRow(100, -0.07, 0.10, 0.50, 0.2))
+    report.add(ProgressRow(200, -0.06, 0.15, 0.55, None))  # no exploitability: left out
+    report.add(ProgressRow(300, -0.05, 0.20, 0.65, 0.1))
+    figure = finished_chart(report, tmp_path / "c.png", monkeypatch)
+    value_panel, rates_panel, exploit_panel = figure.axes
+
+    value_line, known_line = value_panel.lines
+    assert list(value_line.get_xdata()) == [100, 200, 300]
+    assert list(value_line.get_ydata()) == [-0.07, -0.06, -0.05]
+    assert set(known_line.get_ydata()) == {-1 / 18}
+
+    rates = {line.get_label(): line for line in rates_panel.lines}
+    assert set(rates) == {"J bluff (alpha)", "K bet", "3 x J bluff"}
+    assert all(list(line.get_xdata()) == [100, 200, 300] for line in rates.values())
+    assert list(rates["J bluff (alpha)"].get_ydata()) == [0.10, 0.15, 0.20]
+    assert list(rates["K bet"].get_ydata()) == [0.50, 0.55, 0.65]
+    assert list(rates["3 x J bluff"].get_ydata()) == pytest.approx([0.30, 0.45, 0.60])
+
+    [exploit_line] = exploit_panel.lines
+    assert list(exploit_line.get_xdata()) == [100, 300]
+    assert list(exploit_line.get_ydata()) == [0.2, 0.1]
+
+
 def test_single_row_chart_shows_every_series(tmp_path, monkeypatch):
     """A line needs two points to be drawn, so one row is only visible as a marker."""
     report = ProgressReport(io.StringIO())
     report.add(ProgressRow(500, -0.05, 0.2, 0.6, 0.01))
-    closed = []
-    monkeypatch.setattr(plt, "close", closed.append)  # keep the finished figure to inspect
-    report.save_charts(tmp_path / "c.png")
-    monkeypatch.undo()
-    [figure] = closed
+    figure = finished_chart(report, tmp_path / "c.png", monkeypatch)
     # The gray -1/18 line isn't data: axhline gives it x values of 0 and 1.
     data_lines = [
         line for ax in figure.axes for line in ax.lines if list(line.get_xdata()) == [500]
     ]
-    plt.close(figure)
     assert len(data_lines) == 5  # value, J bluff, K bet, 3 x J bluff, exploitability
     for line in data_lines:
         assert line.get_marker() != "None", f"no marker on {line.get_label()!r}"

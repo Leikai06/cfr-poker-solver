@@ -32,6 +32,29 @@ def test_train_iteration_resets_frozen_strategies():
     assert t.nodes["J"].strategy_sum["p"] != pytest.approx(t.nodes["J"].strategy_sum["b"])
 
 
+def test_iterations_done_counts_across_train_calls():
+    t = make_trainer()
+    assert t.iterations_done == 0
+    seen = []
+    t.train(3, lambda iteration, value: seen.append((iteration, t.iterations_done)))
+    t.train(2, lambda iteration, value: seen.append((iteration, t.iterations_done)))
+    # train's own count starts again at 1, but iterations_done carries on.
+    assert seen == [(1, 1), (2, 2), (3, 3), (1, 4), (2, 5)]
+
+
+def test_iterations_done_is_t_while_iteration_t_runs():
+    during = []
+
+    class RecordingTrainer(CFRTrainer):
+        def cfr(self, state, reach, chance_reach):
+            if self.game.is_chance_node(state):  # once per pass: the deal
+                during.append(self.iterations_done)
+            return super().cfr(state, reach, chance_reach)
+
+    RecordingTrainer(KuhnPoker()).train(3)
+    assert during == [1, 2, 3]
+
+
 def test_train_calls_callback_every_n():
     seen = []
     make_trainer().train(10, lambda t, value: seen.append(t), every=5)

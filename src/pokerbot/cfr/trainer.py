@@ -60,6 +60,9 @@ class CFRTrainer:
         # Filled in the first time a key is visited in an iteration, then
         # reused, so a key's strategy can't change partway through a pass.
         self.iteration_strategies: dict[str, dict[str, float]] = {}
+        # How many iterations this trainer has started, over every call to
+        # train. While iteration t runs, this is t. It is never reset.
+        self.iterations_done = 0
 
     def get_node(self, key: str, actions: list[str]) -> InfoSetNode:
         """The InfoSetNode for `key`, creating it on first use.
@@ -147,10 +150,12 @@ class CFRTrainer:
     def train_iteration(self) -> tuple[float, float]:
         """One full pass of CFR over every deal.
 
-        Empties self.iteration_strategies (a new iteration means fresh
-        strategies), then runs cfr from the initial state with both players'
-        reach = 1.0 and chance reach = 1.0, and returns its result.
+        Adds 1 to self.iterations_done and empties self.iteration_strategies
+        (a new iteration means fresh strategies), then runs cfr from the
+        initial state with both players' reach = 1.0 and chance reach = 1.0,
+        and returns its result.
         """
+        self.iterations_done += 1
         self.iteration_strategies.clear()
         return self.cfr(self.game.initial_state(), (1.0, 1.0), 1.0)
 
@@ -171,6 +176,11 @@ class CFRTrainer:
         `every` must be at least 1. Returns the final running average. With 0
         iterations it returns 0.0, which only means that no training happened;
         it is not a game value.
+
+        Calling train again keeps the regrets and strategy totals and trains
+        further, but t, the running average and the callback's numbers start
+        over: they cover this call only. self.iterations_done counts across
+        all calls.
         """
         total = 0.0
         average = 0.0

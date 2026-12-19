@@ -143,6 +143,7 @@ STEPS = {
     "expected_value.py": 5,
     "exploitability.py": 6,
     "leduc.py": 8,
+    "plus.py": 10,
 }
 
 

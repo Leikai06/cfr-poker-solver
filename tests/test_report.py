@@ -116,6 +116,7 @@ def test_single_row_chart_shows_every_series(tmp_path, monkeypatch):
         ("expected_value.py", "expected_value", "step 5"),
         ("exploitability.py", "exploitability", "step 6"),
         ("leduc.py", "utility", "step 8"),
+        ("plus.py", "train_iteration", "step 10"),
     ],
 )
 def test_describe_not_implemented_names_step(filename, function, step):

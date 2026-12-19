@@ -75,6 +75,8 @@ class Game(ABC):
         actions. CFR keeps one set of totals per key, with one entry per
         action, and creates it from the first such state it visits. The
         entries are stored by action name, so CFR doesn't rely on the order.
+        Best response uses it only to break ties: of equally good actions it
+        takes the first. Its value is the same whichever one it takes.
         """
 
     @abstractmethod

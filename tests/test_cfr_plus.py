@@ -70,7 +70,7 @@ def test_a_pass_updates_only_one_player(player):
     for key in KUHN_KEYS[1 - player]:
         assert t.nodes[key].regret_sum == before[key].regret_sum, key
         assert t.nodes[key].strategy_sum == before[key].strategy_sum, key
-    # The other player's totals did move, so this wasn't a pass that does nothing.
+    # The updated player's own totals did move, so this wasn't a pass that does nothing.
     own = KUHN_KEYS[player]
     assert any(t.nodes[key].regret_sum != before[key].regret_sum for key in own)
     assert any(t.nodes[key].strategy_sum != before[key].strategy_sum for key in own)
@@ -140,11 +140,18 @@ def test_iteration_t_counts_t_times_in_the_strategy_total():
 
         "J":  pass 2 x (0.5 + 2 x 0) = 1,  bet  2 x (0.5 + 2 x 1) = 5
         "Jb": fold 2 x (0.5 + 2 x 1) = 5,  call 2 x (0.5 + 2 x 0) = 1
+
+    "Jpb" (player 0 checked J, then player 1 bet) shows that own reach counts
+    too: a visit adds t x own reach x strategy. In iteration 1, player 0 checks
+    J half the time, so each action gets 2 x (1 x 0.5 x 0.5) = 0.5. In
+    iteration 2, player 0 never checks J, so own reach is 0 and nothing is
+    added. Without own reach it would be fold 5, call 1, like "Jb".
     """
     t = make_trainer()
     t.train(2)
     assert t.nodes["J"].strategy_sum == pytest.approx({"p": 1.0, "b": 5.0})
     assert t.nodes["Jb"].strategy_sum == pytest.approx({"p": 5.0, "b": 1.0})
+    assert t.nodes["Jpb"].strategy_sum == pytest.approx({"p": 0.5, "b": 0.5})
 
 
 def test_training_in_two_calls_is_the_same_as_in_one():

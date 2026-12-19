@@ -8,7 +8,7 @@ import pytest
 from pokerbot.cfr.trainer import CFRTrainer
 from pokerbot.eval.expected_value import expected_value
 from pokerbot.eval.exploitability import exploitability
-from pokerbot.eval.kuhn_equilibrium import check_kuhn_equilibrium
+from pokerbot.eval.kuhn_equilibrium import check_kuhn_equilibrium, kuhn_equilibrium_strategy
 from pokerbot.games.kuhn import KuhnPoker
 from pokerbot.report import HEADER
 from pokerbot.train_kuhn import main
@@ -76,6 +76,15 @@ def test_short_run_does_not_claim_the_equilibrium(short_run_lines, expected_stra
     start = short_run_lines.index("Not (yet) matching the known equilibrium:") + 1
     assert short_run_lines[start : start + len(problems)] == [f"  - {p}" for p in problems]
     assert not any("Matches the known equilibrium" in line for line in short_run_lines)
+
+
+def test_claims_the_equilibrium_when_the_strategy_matches(tmp_path, capsys, monkeypatch):
+    """The trainer is made to return an exact equilibrium, so no long run is needed."""
+    monkeypatch.setattr(CFRTrainer, "average_strategy", lambda self: kuhn_equilibrium_strategy(0.2))
+    assert main([*SHORT_RUN, "--out", str(tmp_path)]) == 0
+    printed = capsys.readouterr().out
+    assert "Matches the known equilibrium (alpha = 0.200)." in printed
+    assert "Not (yet) matching" not in printed
 
 
 # --- Bad arguments and bad output paths ------------------------------------

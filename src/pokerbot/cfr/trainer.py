@@ -61,8 +61,9 @@ class CFRTrainer:
         # Filled in the first time a key is visited in an iteration, then
         # reused, so a key's strategy can't change partway through a pass.
         self.iteration_strategies: dict[str, dict[str, float]] = {}
-        # How many iterations this trainer has started, over every call to
-        # train. While iteration t runs, this is t. It is never reset.
+        # How many iterations this trainer has started, counting every call to
+        # train and every direct call to train_iteration. While iteration t
+        # runs, this is t. It is never reset.
         self.iterations_done = 0
 
     def get_node(self, key: str, actions: list[str]) -> InfoSetNode:

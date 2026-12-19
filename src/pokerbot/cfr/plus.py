@@ -140,6 +140,9 @@ class CFRPlusTrainer(CFRTrainer):
         then worked out again from the current regrets, including what the
         pass before this one just changed.
 
+        The weight t is self.iterations_done, which this method only reads.
+        train_iteration adds 1 to it before the first of its two passes.
+
         At the end, every negative regret is reset to 0. The loop goes over
         both players' nodes because a node doesn't know whose it is. That's
         harmless: the other player's negative regrets were already reset at

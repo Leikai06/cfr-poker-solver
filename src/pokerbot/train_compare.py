@@ -48,12 +48,18 @@ class ComparisonRow:
 def times_lower(cfr: float, cfr_plus: float) -> str:
     """How many times lower CFR+'s exploitability is than CFR's, like "3.0x".
 
+    Below 1 (CFR+ is behind) it has two decimals, like "0.97x", and is at most
+    "0.99x". Rounded to "1.0x", it would look like a tie.
+
     "-" if CFR+'s number is so small that the table shows it as 0.00000.
     Dividing by it would crash, or give a huge number that means nothing.
     """
     if cfr_plus < 0.000005:
         return "-"
-    return f"{cfr / cfr_plus:.1f}x"
+    ratio = cfr / cfr_plus
+    if ratio < 1:
+        return f"{min(ratio, 0.99):.2f}x"
+    return f"{ratio:.1f}x"
 
 
 def print_row(row: ComparisonRow) -> None:

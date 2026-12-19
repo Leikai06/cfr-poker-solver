@@ -66,6 +66,13 @@ class CFRPlusTrainer(CFRTrainer):
     but nothing here uses it. Don't call it on this class: it would do a plain
     CFR pass, which updates both players, doesn't multiply by t, and leaves
     negative regrets behind.
+
+    For the game value, use expected_value with average_strategy(), and not the
+    running average that train returns, which lags far behind. On Leduc it is
+    -0.0740 after 500 iterations, while the average strategy's value is
+    already -0.0856, the known value. There are two reasons: the early
+    iterations count as much as the late ones in it, and it only sees player
+    1's passes, where player 0 has just updated and player 1 hasn't yet.
     """
 
     def cfr_plus(

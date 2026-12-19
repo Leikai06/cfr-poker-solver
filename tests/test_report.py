@@ -90,6 +90,8 @@ def test_chart_contents(tmp_path, monkeypatch):
     assert list(exploit_line.get_xdata()) == [100, 300]
     assert list(exploit_line.get_ydata()) == [0.2, 0.1]
 
+    assert exploit_panel.get_xlabel() == "iteration"  # the bottom panel's label is for all three
+
 
 def test_single_row_chart_shows_every_series(tmp_path, monkeypatch):
     """A line needs two points to be drawn, so one row is only visible as a marker."""

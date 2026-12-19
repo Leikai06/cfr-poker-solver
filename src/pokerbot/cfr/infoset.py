@@ -72,9 +72,10 @@ class InfoSetNode:
     def accumulate_strategy(self, strategy: dict[str, float], weight: float) -> None:
         """Add `weight * strategy[a]` to strategy_sum[a] for every action.
 
-        The trainer calls this every time it uses this information set, with
-        `weight` = how likely this player's own choices were to get here.
-        (Spots you rarely reach shouldn't count as much in your average.)
+        `weight` says how much this visit counts. In plain CFR it's how likely
+        this player's own choices were to get here. (Spots you rarely reach
+        shouldn't count as much in your average.) CFR+ multiplies that by the
+        iteration number, so later iterations count more: see plus.py.
         """
         for action in self.actions:
             self.strategy_sum[action] += weight * strategy[action]

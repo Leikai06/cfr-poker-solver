@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import pytest
 
 from pokerbot import train_compare
+from pokerbot.cfr import plus as plus_module
 from pokerbot.cfr.plus import CFRPlusTrainer
 from pokerbot.cfr.trainer import CFRTrainer
 from pokerbot.eval.expected_value import expected_value
@@ -71,7 +72,7 @@ def test_table_matches_separately_trained_solvers(short_run, expected):
         plus = exploitability(LeducPoker(), strategies["CFR+"])
         assert float(row[1]) == pytest.approx(cfr, abs=1e-5)
         assert float(row[2]) == pytest.approx(plus, abs=1e-5)
-        assert row[3] == f"{cfr / plus:.1f}x"
+        assert row[3] == times_lower(cfr, plus)  # its format is tested below
 
 
 def test_output_says_both_do_the_same_number_of_passes(short_run):
@@ -151,6 +152,17 @@ def test_help_explains_what_iterations_counts(capsys):
     assert "same number of passes" in text
 
 
+def test_unfinished_exercise_gets_a_readable_message(tmp_path, capsys, monkeypatch):
+    """The message names the step by file name, so the stand-in is compiled as "plus.py"."""
+    code = "def reset_negative_regrets(node):\n    raise NotImplementedError\n"
+    stand_in = {}
+    exec(compile(code, "plus.py", "exec"), stand_in)
+    monkeypatch.setattr(plus_module, "reset_negative_regrets", stand_in["reset_negative_regrets"])
+    assert main([*SHORT_RUN, "--out", str(tmp_path)]) == 1
+    last_line = capsys.readouterr().out.splitlines()[-1]
+    assert "reset_negative_regrets in plus.py (step 10)" in last_line
+
+
 # --- How many times lower --------------------------------------------------
 
 
@@ -158,7 +170,10 @@ def test_help_explains_what_iterations_counts(capsys):
     "cfr, plus, shown",
     [
         (0.03, 0.01, "3.0x"),
-        (0.01, 0.02, "0.5x"),  # CFR+ is worse here
+        (0.01, 0.01, "1.0x"),
+        (0.01, 0.02, "0.50x"),  # CFR+ is worse here
+        (0.59116, 0.61044, "0.97x"),  # and here, but only a little
+        (0.9999, 1.0, "0.99x"),  # still worse, so it must not look like a tie
         (0.01, 0.0, "-"),
         (0.01, -1e-17, "-"),  # a rounding error away from 0
         (0.01, 0.000004, "-"),  # the table shows this as 0.00000

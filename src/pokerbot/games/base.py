@@ -71,8 +71,10 @@ class Game(ABC):
     def legal_actions(self, state: Any) -> list[str]:
         """At a decision node: the actions the current player may take.
 
-        Always returned in the same order for the same situation. CFR stores
-        one number per action, so the order must be stable.
+        All states that share an infoset_key must have the same set of legal
+        actions. CFR keeps one set of totals per key, with one entry per
+        action, and creates it from the first such state it visits. The
+        entries are stored by action name, so CFR doesn't rely on the order.
         """
 
     @abstractmethod

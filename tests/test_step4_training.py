@@ -32,6 +32,35 @@ def test_train_iteration_resets_frozen_strategies():
     assert t.nodes["J"].strategy_sum["p"] != pytest.approx(t.nodes["J"].strategy_sum["b"])
 
 
+def test_both_players_update_in_the_same_pass():
+    """The exact regrets after one iteration, worked out by hand.
+
+    Everyone plays 50/50 during the first iteration. If the players took turns
+    instead, the second one would face a strategy the first had already
+    changed, or wouldn't be updated at all, and these numbers would differ.
+
+    Example, "Jp": player 1 holds J and player 0 passed. Against either card,
+    passing is worth -1 and betting is worth -0.5 (player 0 folds half the time
+    and calls half the time: +1 or -2). Playing 50/50 is worth -0.75, so
+    betting has a regret of +0.25. Two deals each bring the game here with
+    probability 1/6 x 1/2 = 1/12, so the total is 2 x 1/12 x 0.25 = 1/24.
+    """
+    t = make_trainer()
+    t.train_iteration()
+    bet_regrets = {
+        # Player 0: the first decision, then facing a bet
+        "J": 1 / 8, "Q": 1 / 8, "K": 1 / 8,
+        "Jpb": -1 / 12, "Qpb": 1 / 12, "Kpb": 1 / 4,
+        # Player 1: after a pass, then after a bet
+        "Jp": 1 / 24, "Qp": 1 / 24, "Kp": 1 / 24,
+        "Jb": -1 / 12, "Qb": 1 / 12, "Kb": 1 / 4,
+    }
+    assert set(t.nodes) == set(bet_regrets)
+    for key, bet in bet_regrets.items():
+        # At 50/50 the two regrets are always opposites.
+        assert t.nodes[key].regret_sum == pytest.approx({"p": -bet, "b": bet}), key
+
+
 def test_iterations_done_counts_across_train_calls():
     t = make_trainer()
     assert t.iterations_done == 0

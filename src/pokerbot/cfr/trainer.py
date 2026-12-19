@@ -28,9 +28,10 @@ Why it returns a value for each player
 Simultaneous updates
     In one pass down the tree, both players' regrets get updated: at each
     decision node, the player to act gets their regrets updated. (Another
-    common version alternates players each iteration; you can try it later.
-    The step 3-4 tests pin simultaneous updates, so try alternating in a
-    copy or a subclass rather than editing this class.)
+    common version makes the players take turns; you can try it later.
+    test_both_players_update_in_the_same_pass in test_step4_training.py
+    fails if the players take turns here, so try that in a copy or a
+    subclass rather than editing this class.)
 
 Coming from C++
 ---------------

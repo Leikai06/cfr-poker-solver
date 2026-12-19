@@ -137,7 +137,8 @@ class KuhnPoker(Game):
 
         In Kuhn, "pass" means check when there's no bet to face and fold when
         there is; "bet" means bet or call. That's why two actions are enough.
-        Keep this exact order: CFR stores one number per action.
+        Every state has the same two, so states that share a key always have
+        the same set of actions, which CFR needs (see base.py).
         """
         return [PASS, BET]
 

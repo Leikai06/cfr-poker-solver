@@ -10,9 +10,11 @@ one number per action:
 
 regret_sum[a]
     The total "regret" for not having played action `a` in this spot: how
-    much better `a` would have done than what the player actually did
-    (counted in chips, weighted by how often the spot comes up). A high
-    positive number means "I keep wishing I'd done `a`".
+    much better `a` would have done than what the player actually did.
+    It is counted in chips, weighted by how likely the deal and the
+    opponent were to bring the game here. The player's own choices are left
+    out of that weight. A high positive number means "I keep wishing I'd
+    done `a`".
 
 strategy_sum[a]
     A running total of how often the player has chosen `a` here, across all

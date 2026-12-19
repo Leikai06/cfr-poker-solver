@@ -25,9 +25,10 @@ DOTS = {"marker": "o", "markersize": 3}
 
 
 def open_chart(panels: int, height: float):
-    """A new figure with `panels` charts stacked above one shared iteration axis.
+    """A new figure with `panels` charts stacked above one shared x axis.
 
-    Returns (figure, list of panels, top to bottom).
+    Returns (figure, list of panels, top to bottom). The x axis is labeled
+    "iteration". A caller that counts something else sets its own label.
     """
     import matplotlib
 
@@ -57,6 +58,8 @@ def draw_exploitability(
 ) -> None:
     """Exploitability over training, on a log scale. With no values, only the titles.
 
+    `iterations` holds the x position of each value. Another measure of
+    training works too: train_compare.py counts passes over the tree.
     `label` names the line in a legend, for a chart with more than one line.
     """
     if values:

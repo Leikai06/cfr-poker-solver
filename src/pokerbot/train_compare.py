@@ -100,10 +100,14 @@ def run(iterations: int, every: int, out: Path) -> int:
     cfr_plus = CFRPlusTrainer(game)
 
     print(f"Both solvers do the same number of passes over the game tree: {2 * iterations}.")
-    print(f"  CFR+: {iterations} iterations of CFR+, 2 passes each (one per player)")
+    word = "iteration" if iterations == 1 else "iterations"
+    print(f"  CFR+: {iterations} {word} of CFR+, 2 passes each (one per player)")
     print(f"  CFR:  {2 * iterations} iterations of CFR, 1 pass each")
     print("exploit = exploitability of the average strategy, in chips per hand (0 = equilibrium)")
-    print("times lower = CFR's exploitability divided by CFR+'s")
+    print(
+        "times lower = CFR's exploitability divided by CFR+'s"
+        " (below 1x means CFR+ is still behind, which can happen early on)"
+    )
     print()
     print(HEADER)
     print("-" * len(HEADER))
@@ -127,12 +131,20 @@ def run(iterations: int, every: int, out: Path) -> int:
 
     print()
     print(f"Known value for player 0: {LEDUC_GAME_VALUE:.5f} chips per hand")
+    print(
+        "value = what player 0 wins per hand, on average, when both players use"
+        " that solver's average strategy"
+    )
     for name, trainer in [("CFR", cfr), ("CFR+", cfr_plus)]:
         strategy = trainer.average_strategy()
         value = expected_value(game, strategy)
         low, high = guaranteed_range(game, strategy)
         print(f"{name + ':':<5} value {value:.5f}, guaranteed range {low:.5f} to {high:.5f}")
     print("The true value must be inside both ranges. A narrower range says more about it.")
+    print(
+        "  Why: against any opponent, player 0's strategy averages at least the low end,"
+        " and player 1's strategy gives up at most the high end."
+    )
 
     chart = out / "leduc_comparison.png"
     try:

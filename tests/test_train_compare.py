@@ -81,6 +81,21 @@ def test_output_says_both_do_the_same_number_of_passes(short_run):
     assert "6 iterations of CFR" in start
 
 
+def test_output_explains_its_numbers(short_run):
+    start, _, end = short_run.printed.partition("---")
+    assert "below 1x means CFR+ is still behind" in start
+    assert "value = what player 0 wins per hand" in end
+    assert "player 0's strategy averages at least the low end" in end
+    assert "player 1's strategy gives up at most the high end" in end
+
+
+def test_one_iteration_is_singular(tmp_path, capsys):
+    assert main(["--iterations", "1", "--out", str(tmp_path)]) == 0
+    printed = capsys.readouterr().out
+    assert "1 iteration of CFR+" in printed
+    assert "2 iterations of CFR," in printed
+
+
 def test_rows_appear_while_training_runs(tmp_path, capsys, monkeypatch):
     real_iteration = CFRPlusTrainer.train_iteration
 

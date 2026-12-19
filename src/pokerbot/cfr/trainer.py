@@ -28,10 +28,10 @@ Why it returns a value for each player
 Simultaneous updates
     In one pass down the tree, both players' regrets get updated: at each
     decision node, the player to act gets their regrets updated. (Another
-    common version makes the players take turns; you can try it later.
+    common version makes the players take turns. CFR+ does that, in a
+    subclass: see plus.py. If the players took turns in this class,
     test_both_players_update_in_the_same_pass in test_step4_training.py
-    fails if the players take turns here, so try that in a copy or a
-    subclass rather than editing this class.)
+    would fail.)
 
 Coming from C++
 ---------------

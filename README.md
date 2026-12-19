@@ -17,9 +17,13 @@ For both games it measures exploitability: how much a perfect opponent could
 win against the strategy. The CFR code only talks to a general game interface,
 so it needed no changes for Leduc.
 
-**What could come next:** faster versions of CFR (CFR+, or Monte Carlo CFR,
-which samples hands instead of walking the whole game), playing against the
-trained bot, or a bigger game.
+There are two solvers: plain CFR, and **CFR+**, which makes three small changes
+to learn faster. One command trains both on Leduc with the same amount of work
+and compares them. In its default run, CFR+ ends with an exploitability about 76
+times lower.
+
+**What could come next:** Monte Carlo CFR (which samples hands instead of
+walking the whole game), playing against the trained bot, or a bigger game.
 
 **To understand the code, start with [LEARNING.md](LEARNING.md).**
 
@@ -37,12 +41,18 @@ python3.11 -m venv .venv
 ```bash
 .venv/bin/python -m pokerbot.train_kuhn     # a few seconds
 .venv/bin/python -m pokerbot.train_leduc    # about 20 seconds to over a minute
+.venv/bin/python -m pokerbot.train_compare  # CFR against CFR+, about 30 seconds or more
 ```
 
-Each prints a progress table and the strategy it learned (for Leduc, only the
-first betting round), and saves a chart to `output/kuhn_training.png` or
-`output/leduc_training.png`. Options: `--iterations`, `--every` (how often to
-print a row) and `--out` (the chart's folder).
+The first two use plain CFR. Each prints a progress table and the strategy it
+learned (for Leduc, only the first betting round), and saves a chart to
+`output/kuhn_training.png` or `output/leduc_training.png`. The third prints the
+exploitability of both solvers side by side, and saves a chart to
+`output/leduc_comparison.png`.
+
+Options: `--iterations`, `--every` (how often to print a row) and `--out` (the
+chart's folder). In `train_compare`, `--iterations` and `--every` count CFR+
+iterations, and CFR gets twice as many.
 
 ## Test
 

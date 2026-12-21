@@ -25,7 +25,12 @@ times lower.
 **What could come next:** Monte Carlo CFR (which samples hands instead of
 walking the whole game), playing against the trained bot, or a bigger game.
 
-**To understand the code, start with [LEARNING.md](LEARNING.md).**
+**To understand the code,** read these files in order. Each one starts by
+explaining its idea: [kuhn.py](src/pokerbot/games/kuhn.py) (the rules),
+[infoset.py](src/pokerbot/cfr/infoset.py) (regret matching),
+[trainer.py](src/pokerbot/cfr/trainer.py) (CFR),
+[exploitability.py](src/pokerbot/eval/exploitability.py) (how good a strategy
+is), and [plus.py](src/pokerbot/cfr/plus.py) (CFR+).
 
 ## Set up
 
